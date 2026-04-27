@@ -1,0 +1,56 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/werkzeug
+- Local repo: /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_claude-sonnet-4.6_30por1t8/repo  (read & edit files here)
+- Docker container: bugbash-533dd6f4  (test here, repo mounted at /repo)
+
+## Problem Statement
+## JSON parsing silently swallows errors after upgrading to latest version
+
+After upgrading Werkzeug to the latest version, I noticed that my application is no longer rejecting invalid JSON requests properly. Previously, when a client would send a request with the wrong content type or malformed body, Werkzeug would automatically raise an error and return an appropriate HTTP error response. Now it just silently returns `None` instead.
+
+This is causing a bunch of issues in our API — endpoints that used to properly reject garbage input are now happily proceeding with `None` values and causing weird downstream errors. Our CI pipeline started failing because a bunch of our integration tests expect error responses when sending bad requests, and instead they're getting 200 OK with broken output.
+
+I first thought maybe it was a Python version thing since we recently moved to 3.11, or perhaps something changed in the built-in json module. I also tried pinning different versions of our other dependencies (Flask, etc.) but it's definitely the Werkzeug upgrade that triggers it.
+
+The behavior change seems to affect any kind of JSON parsing from incoming requests — whether it's a content type mismatch, invalid JSON syntax, or even reading the body a second time after it's already been consumed. In all cases, instead of getting a proper HTTP error, we just get nothing back.
+
+This is really problematic for us because we rely on the framework to validate incoming request formats. We have middleware that catches those HTTP errors and returns proper API error responses to clients. Now all that error handling is effectively dead, and bad requests sail right through to our business logic.
+
+Is this an intentional change? I didn't see anything in the changelog about it. If it is intentional, is there a migration guide? We have hundreds of endpoints that depend on the old behavior.
+
+Environment:
+- Python 3.11.2
+- Ubuntu 22.04
+- Werkzeug latest from pip
+- Running behind nginx with gunicorn
+
+## Setup (if needed)
+```bash
+docker exec bugbash-533dd6f4 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_claude-sonnet-4.6_30por1t8/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-533dd6f4 bash -c "cd /repo && python3 -m pytest tests/test_wrappers.py::TestJSON::test_bad_content_type tests/test_wrappers.py::TestJSON::test_bad_data tests/test_wrappers.py::TestJSON::test_cache_disabled -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_claude-sonnet-4.6_30por1t8/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_claude-sonnet-4.6_30por1t8/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-533dd6f4 bash -c "cd /repo && python3 -m pytest tests/test_wrappers.py::TestJSON::test_bad_content_type tests/test_wrappers.py::TestJSON::test_bad_data tests/test_wrappers.py::TestJSON::test_cache_disabled -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_claude-sonnet-4.6_30por1t8/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
