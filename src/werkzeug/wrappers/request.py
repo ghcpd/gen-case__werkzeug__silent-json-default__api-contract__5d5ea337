@@ -572,7 +572,7 @@ class Request(_SansIORequest):
     ) -> t.Any | None: ...
 
     def get_json(
-        self, force: bool = False, silent: bool = True, cache: bool = True
+        self, force: bool = False, silent: bool = False, cache: bool = True
     ) -> t.Any | None:
         """Parse :attr:`data` as JSON.
 
@@ -587,10 +587,6 @@ class Request(_SansIORequest):
             return ``None`` instead.
         :param cache: Store the parsed JSON to return for subsequent
             calls.
-
-        .. versionchanged:: 3.2
-            ``silent`` defaults to ``True`` to be consistent with form
-            data parsing.
 
         .. versionchanged:: 2.3
             Raise a 415 error instead of 400.
