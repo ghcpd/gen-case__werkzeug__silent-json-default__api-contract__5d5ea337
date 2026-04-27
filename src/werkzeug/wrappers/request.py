@@ -572,7 +572,7 @@ class Request(_SansIORequest):
     ) -> t.Any | None: ...
 
     def get_json(
-        self, force: bool = False, silent: bool = True, cache: bool = True
+        self, force: bool = False, silent: bool = False, cache: bool = True
     ) -> t.Any | None:
         """Parse :attr:`data` as JSON.
 
