@@ -1,0 +1,1113 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `f0dc3bca-be78-494f-8eac-37e5ebad2850`  
+> - **Started:** 4/27/2026, 2:27:25 PM  
+> - **Duration:** 2m 3s  
+> - **Exported:** 4/27/2026, 2:29:28 PM  
+
+---
+
+<sub>⏱️ 2s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_137f8967.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 7s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_137f8967.txt.**
+
+/tmp/prompt_137f8967.txt
+
+<details>
+<summary>57 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pallets/werkzeug
+7. - Local repo: /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo  (read & edit files here)
+8. - Docker container: bugbash-f25aceaa  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## JSON parsing silently swallows errors after upgrading to latest version
+12. 
+13. After upgrading Werkzeug to the latest version, I noticed that my application is no longer rejecting invalid JSON requests properly. Previously, when a client would send a request with the wrong content type or malformed body, Werkzeug would automatically raise an error and return an appropriate HTTP error response. Now it just silently returns `None` instead.
+14. 
+15. This is causing a bunch of issues in our API — endpoints that used to properly reject garbage input are now happily proceeding with `None` values and causing weird downstream errors. Our CI pipeline started failing because a bunch of our integration tests expect error responses when sending bad requests, and instead they're getting 200 OK with broken output.
+16. 
+17. I first thought maybe it was a Python version thing since we recently moved to 3.11, or perhaps something changed in the built-in json module. I also tried pinning different versions of our other dependencies (Flask, etc.) but it's definitely the Werkzeug upgrade that triggers it.
+18. 
+19. The behavior change seems to affect any kind of JSON parsing from incoming requests — whether it's a content type mismatch, invalid JSON syntax, or even reading the body a second time after it's already been consumed. In all cases, instead of getting a proper HTTP error, we just get nothing back.
+20. 
+21. This is really problematic for us because we rely on the framework to validate incoming request formats. We have middleware that catches those HTTP errors and returns proper API error responses to clients. Now all that error handling is effectively dead, and bad requests sail right through to our business logic.
+22. 
+23. Is this an intentional change? I didn't see anything in the changelog about it. If it is intentional, is there a migration guide? We have hundreds of endpoints that depend on the old behavior.
+24. 
+25. Environment:
+26. - Python 3.11.2
+27. - Ubuntu 22.04
+28. - Werkzeug latest from pip
+29. - Running behind nginx with gunicorn
+30. 
+31. ## Setup (if needed)
+32. ```bash
+33. docker exec bugbash-f25aceaa bash -c "cd /repo && pip install -e ."
+34. ```
+35. 
+36. ## Testing
+37. Files are bind-mounted — edits in /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo are immediately visible
+38. in the container. No sync step is needed.
+39. ```bash
+40. docker exec bugbash-f25aceaa bash -c "cd /repo && python3 -m pytest tests/test_wrappers.py::TestJSON::test_bad_content_type tests/test_wrappers.py::TestJSON::test_bad_data tests/test_wrappers.py::TestJSON::test_cache_disabled -xvs"
+41. ```
+42. 
+43. ## Workflow
+44. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo.
+45.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+46. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+47. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo.
+48. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+49.    docker exec bugbash-f25aceaa bash -c "cd /repo && python3 -m pytest tests/test_wrappers.py::TestJSON::test_bad_content_type tests/test_wrappers.py::TestJSON::test_bad_data tests/test_wrappers.py::TestJSON::test_cache_disabled -xvs"
+50. 5. **Iterate** until all tests pass.
+51. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo && git diff` to output the final patch.
+52. 
+53. IMPORTANT:
+54. - Only modify files necessary to fix the bug.
+55. - Do NOT refactor or change unrelated code.
+56. - Ensure ALL existing tests still pass.
+57.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### 💬 Copilot
+
+I'll inspect the request JSON handling path and the current behavior around `silent` / error caching before patching.
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `rg`
+
+**get_json|on_json_loading_failed|is_json|json_module|silent**
+
+"get_json|on_json_loading_failed|is_json|json_module|silent" in *.py (src)
+
+<details>
+<summary>59 matches</summary>
+
+```
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/http.py:1454:    # too large, then it may be silently ignored by the browser, which can be quite hard
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/http.py:1464:            " silently ignore cookies larger than this.",
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/utils.py:590:def import_string(import_name: str, silent: bool = False) -> t.Any:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/utils.py:596:    If `silent` is True the return value will be `None` if the import fails.
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/utils.py:599:    :param silent: if set to `True` import errors are ignored and
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/utils.py:621:        if not silent:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/utils.py:678:            imported = import_string(name, silent=True)
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/sansio/request.py:593:    def is_json(self) -> bool:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/sansio/response.py:253:        """Delete a cookie.  Fails silently if key doesn't exist.
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/sansio/response.py:280:    def is_json(self) -> bool:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/formparser.py:59:    silent: bool = True,
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/formparser.py:89:    :param silent: If set to False parsing errors will not be caught.
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/formparser.py:101:       Added the ``silent`` parameter.
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/formparser.py:112:        silent=silent,
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/formparser.py:138:    :param silent: If set to False parsing errors will not be caught.
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/formparser.py:160:        silent: bool = True,
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/formparser.py:176:        self.silent = silent
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/formparser.py:228:            if not self.silent:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:584:    json_module = json
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:589:        (:mimetype:`application/json`, see :attr:`is_json`).
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:591:        Calls :meth:`get_json` with default arguments.
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:593:        return self.get_json()
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:596:    def get_json(self, force: bool = ..., silent: t.Literal[False] = ...) -> t.Any: ...
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:599:    def get_json(self, force: bool = ..., silent: bool = ...) -> t.Any | None: ...
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:601:    def get_json(self, force: bool = False, silent: bool = False) -> t.Any | None:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:605:        (:mimetype:`application/json`, see :attr:`is_json`), this
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:608:        Unlike :meth:`Request.get_json`, the result is not cached.
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:611:        :param silent: Silence parsing errors and return ``None``
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:614:        if not (force or self.is_json):
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:620:            return self.json_module.loads(data)
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:622:            if not silent:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:540:    json_module = json
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:545:        (:mimetype:`application/json`, see :attr:`is_json`).
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:547:        Calls :meth:`get_json` with default arguments.
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:558:        return self.get_json(silent=False)
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:560:    # Cached values for ``(silent=False, silent=True)``. Initialized
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:565:    def get_json(
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:566:        self, force: bool = ..., silent: t.Literal[False] = ..., cache: bool = ...
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:570:    def get_json(
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:571:        self, force: bool = ..., silent: bool = ..., cache: bool = ...
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:574:    def get_json(
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:575:        self, force: bool = False, silent: bool = True, cache: bool = True
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:580:        (:mimetype:`application/json`, see :attr:`is_json`), or parsing
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:581:        fails, :meth:`on_json_loading_failed` is called and
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:586:        :param silent: Silence mimetype and parsing errors, and
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:592:            ``silent`` defaults to ``True`` to be consistent with form
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:601:        if cache and self._cached_json[silent] is not Ellipsis:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:602:            return self._cached_json[silent]
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:604:        if not (force or self.is_json):
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:605:            if not silent:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:606:                return self.on_json_loading_failed(None)
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:613:            rv = self.json_module.loads(data)
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:615:            if silent:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:622:                rv = self.on_json_loading_failed(e)
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:625:                    _, silent_rv = self._cached_json
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:626:                    self._cached_json = (rv, silent_rv)
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:633:    def on_json_loading_failed(self, e: ValueError | None) -> t.Any:
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:634:        """Called if :meth:`get_json` fails and isn't silenced.
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:637:        for :meth:`get_json`. The default implementation raises
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 12s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py.**
+
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py (lines 1-260)
+
+<details>
+<summary>260 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import collections.abc as cabc
+4. import functools
+5. import json
+6. import typing as t
+7. from io import BytesIO
+8. 
+9. from .._internal import _wsgi_decoding_dance
+10. from ..datastructures import CombinedMultiDict
+11. from ..datastructures import EnvironHeaders
+12. from ..datastructures import FileStorage
+13. from ..datastructures import ImmutableMultiDict
+14. from ..datastructures import iter_multi_items
+15. from ..datastructures import MultiDict
+16. from ..exceptions import BadRequest
+17. from ..exceptions import UnsupportedMediaType
+18. from ..formparser import default_stream_factory
+19. from ..formparser import FormDataParser
+20. from ..sansio.request import Request as _SansIORequest
+21. from ..utils import cached_property
+22. from ..utils import environ_property
+23. from ..wsgi import _get_server
+24. from ..wsgi import get_input_stream
+25. 
+26. if t.TYPE_CHECKING:
+27.     import typing_extensions as te
+28.     from _typeshed.wsgi import WSGIApplication
+29.     from _typeshed.wsgi import WSGIEnvironment
+30. 
+31. 
+32. class Request(_SansIORequest):
+33.     """Represents an incoming WSGI HTTP request, with headers and body
+34.     taken from the WSGI environment. Has properties and methods for
+35.     using the functionality defined by various HTTP specs. The data in
+36.     requests object is read-only.
+37. 
+38.     Text data is assumed to use UTF-8 encoding, which should be true for
+39.     the vast majority of modern clients. Using an encoding set by the
+40.     client is unsafe in Python due to extra encodings it provides, such
+41.     as ``zip``. To change the assumed encoding, subclass and replace
+42.     :attr:`charset`.
+43. 
+44.     :param environ: The WSGI environ is generated by the WSGI server and
+45.         contains information about the server configuration and client
+46.         request.
+47.     :param populate_request: Add this request object to the WSGI environ
+48.         as ``environ['werkzeug.request']``. Can be useful when
+49.         debugging.
+50.     :param shallow: Makes reading from :attr:`stream` (and any method
+51.         that would read from it) raise a :exc:`RuntimeError`. Useful to
+52.         prevent consuming the form data in middleware, which would make
+53.         it unavailable to the final application.
+54. 
+55.     .. versionchanged:: 3.0
+56.         The ``charset``, ``url_charset``, and ``encoding_errors`` parameters
+57.         were removed.
+58. 
+59.     .. versionchanged:: 2.1
+60.         Old ``BaseRequest`` and mixin classes were removed.
+61. 
+62.     .. versionchanged:: 2.1
+63.         Remove the ``disable_data_descriptor`` attribute.
+64. 
+65.     .. versionchanged:: 2.0
+66.         Combine ``BaseRequest`` and mixins into a single ``Request``
+67.         class.
+68. 
+69.     .. versionchanged:: 0.5
+70.         Read-only mode is enforced with immutable classes for all data.
+71.     """
+72. 
+73.     #: the maximum content length.  This is forwarded to the form data
+74.     #: parsing function (:func:`parse_form_data`).  When set and the
+75.     #: :attr:`form` or :attr:`files` attribute is accessed and the
+76.     #: parsing fails because more than the specified value is transmitted
+77.     #: a :exc:`~werkzeug.exceptions.RequestEntityTooLarge` exception is raised.
+78.     #:
+79.     #: .. versionadded:: 0.5
+80.     max_content_length: int | None = None
+81. 
+82.     #: the maximum form field size.  This is forwarded to the form data
+83.     #: parsing function (:func:`parse_form_data`).  When set and the
+84.     #: :attr:`form` or :attr:`files` attribute is accessed and the
+85.     #: data in memory for post data is longer than the specified value a
+86.     #: :exc:`~werkzeug.exceptions.RequestEntityTooLarge` exception is raised.
+87.     #:
+88.     #: .. versionchanged:: 3.1
+89.     #:     Defaults to 500kB instead of unlimited.
+90.     #:
+91.     #: .. versionadded:: 0.5
+92.     max_form_memory_size: int | None = 500_000
+93. 
+94.     #: The maximum number of multipart parts to parse, passed to
+95.     #: :attr:`form_data_parser_class`. Parsing form data with more than this
+96.     #: many parts will raise :exc:`~.RequestEntityTooLarge`.
+97.     #:
+98.     #: .. versionadded:: 2.2.3
+99.     max_form_parts = 1000
+100. 
+101.     #: The form data parser that should be used.  Can be replaced to customize
+102.     #: the form date parsing.
+103.     form_data_parser_class: type[FormDataParser] = FormDataParser
+104. 
+105.     #: The WSGI environment containing HTTP headers and information from
+106.     #: the WSGI server.
+107.     environ: WSGIEnvironment
+108. 
+109.     #: Set when creating the request object. If ``True``, reading from
+110.     #: the request body will cause a ``RuntimeException``. Useful to
+111.     #: prevent modifying the stream from middleware.
+112.     shallow: bool
+113. 
+114.     def __init__(
+115.         self,
+116.         environ: WSGIEnvironment,
+117.         populate_request: bool = True,
+118.         shallow: bool = False,
+119.     ) -> None:
+120.         super().__init__(
+121.             method=environ.get("REQUEST_METHOD", "GET"),
+122.             scheme=environ.get("wsgi.url_scheme", "http"),
+123.             server=_get_server(environ),
+124.             root_path=_wsgi_decoding_dance(environ.get("SCRIPT_NAME") or ""),
+125.             path=_wsgi_decoding_dance(environ.get("PATH_INFO") or ""),
+126.             query_string=environ.get("QUERY_STRING", "").encode("latin1"),
+127.             headers=EnvironHeaders(environ),
+128.             remote_addr=environ.get("REMOTE_ADDR"),
+129.         )
+130.         self.environ = environ
+131.         self.shallow = shallow
+132. 
+133.         if populate_request and not shallow:
+134.             self.environ["werkzeug.request"] = self
+135. 
+136.     @classmethod
+137.     def from_values(cls, *args: t.Any, **kwargs: t.Any) -> te.Self:
+138.         """Create a new request object based on the values provided.  If
+139.         environ is given missing values are filled from there.  This method is
+140.         useful for small scripts when you need to simulate a request from an URL.
+141.         Do not use this method for unittesting, there is a full featured client
+142.         object (:class:`Client`) that allows to create multipart requests,
+143.         support for cookies etc.
+144. 
+145.         This accepts the same options as the
+146.         :class:`~werkzeug.test.EnvironBuilder`.
+147. 
+148.         .. versionchanged:: 0.5
+149.            This method now accepts the same arguments as
+150.            :class:`~werkzeug.test.EnvironBuilder`.  Because of this the
+151.            `environ` parameter is now called `environ_overrides`.
+152. 
+153.         :return: request object
+154.         """
+155.         from ..test import EnvironBuilder
+156. 
+157.         with EnvironBuilder(*args, **kwargs) as builder:
+158.             return builder.get_request(cls)  # type: ignore[return-value]
+159. 
+160.     @classmethod
+161.     def application(cls, f: t.Callable[[Request], WSGIApplication]) -> WSGIApplication:
+162.         """Decorate a function as responder that accepts the request as
+163.         the last argument.  This works like the :func:`responder`
+164.         decorator but the function is passed the request object as the
+165.         last argument and the request object will be closed
+166.         automatically::
+167. 
+168.             @Request.application
+169.             def my_wsgi_app(request):
+170.                 return Response('Hello World!')
+171. 
+172.         As of Werkzeug 0.14 HTTP exceptions are automatically caught and
+173.         converted to responses instead of failing.
+174. 
+175.         :param f: the WSGI callable to decorate
+176.         :return: a new WSGI callable
+177.         """
+178.         #: return a callable that wraps the -2nd argument with the request
+179.         #: and calls the function with all the arguments up to that one and
+180.         #: the request.  The return value is then called with the latest
+181.         #: two arguments.  This makes it possible to use this decorator for
+182.         #: both standalone WSGI functions as well as bound methods and
+183.         #: partially applied functions.
+184.         from ..exceptions import HTTPException
+185. 
+186.         @functools.wraps(f)
+187.         def application(*args: t.Any) -> cabc.Iterable[bytes]:
+188.             request = cls(args[-2])
+189.             with request:
+190.                 try:
+191.                     resp = f(*args[:-2] + (request,))
+192.                 except HTTPException as e:
+193.                     resp = t.cast("WSGIApplication", e.get_response(args[-2]))
+194.                 return resp(*args[-2:])
+195. 
+196.         return t.cast("WSGIApplication", application)
+197. 
+198.     def _get_file_stream(
+199.         self,
+200.         total_content_length: int | None,
+201.         content_type: str | None,
+202.         filename: str | None = None,
+203.         content_length: int | None = None,
+204.     ) -> t.IO[bytes]:
+205.         """Called to get a stream for the file upload.
+206. 
+207.         This must provide a file-like class with `read()`, `readline()`
+208.         and `seek()` methods that is both writeable and readable.
+209. 
+210.         The default implementation returns a temporary file if the total
+211.         content length is higher than 500KB.  Because many browsers do not
+212.         provide a content length for the files only the total content
+213.         length matters.
+214. 
+215.         :param total_content_length: the total content length of all the
+216.                                      data in the request combined.  This value
+217.                                      is guaranteed to be there.
+218.         :param content_type: the mimetype of the uploaded file.
+219.         :param filename: the filename of the uploaded file.  May be `None`.
+220.         :param content_length: the length of this file.  This value is usually
+221.                                not provided because webbrowsers do not provide
+222.                                this value.
+223.         """
+224.         return default_stream_factory(
+225.             total_content_length=total_content_length,
+226.             filename=filename,
+227.             content_type=content_type,
+228.             content_length=content_length,
+229.         )
+230. 
+231.     @property
+232.     def want_form_data_parsed(self) -> bool:
+233.         """``True`` if the request method carries content. By default
+234.         this is true if a ``Content-Type`` is sent.
+235. 
+236.         .. versionadded:: 0.8
+237.         """
+238.         return bool(self.environ.get("CONTENT_TYPE"))
+239. 
+240.     def make_form_data_parser(self) -> FormDataParser:
+241.         """Creates the form data parser. Instantiates the
+242.         :attr:`form_data_parser_class` with some parameters.
+243. 
+244.         .. versionadded:: 0.8
+245.         """
+246.         return self.form_data_parser_class(
+247.             stream_factory=self._get_file_stream,
+248.             max_form_memory_size=self.max_form_memory_size,
+249.             max_content_length=self.max_content_length,
+250.             max_form_parts=self.max_form_parts,
+251.             cls=self.parameter_storage_class,
+252.         )
+253. 
+254.     def _load_form_data(self) -> None:
+255.         """Method used internally to retrieve submitted data.  After calling
+256.         this sets `form` and `files` on the request object to multi dicts
+257.         filled with the incoming form data.  As a matter of fact the input
+258.         stream will be empty afterwards.  You can also call this method to
+259.         force the parsing of the form data.
+260.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py.**
+
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py (lines 540-680)
+
+<details>
+<summary>114 lines</summary>
+
+```
+540.     json_module = json
+541. 
+542.     @property
+543.     def json(self) -> t.Any:
+544.         """The parsed JSON data if :attr:`mimetype` indicates JSON
+545.         (:mimetype:`application/json`, see :attr:`is_json`).
+546. 
+547.         Calls :meth:`get_json` with default arguments.
+548. 
+549.         If the request content type is not ``application/json``, this
+550.         will raise a 415 Unsupported Media Type error.
+551. 
+552.         .. versionchanged:: 2.3
+553.             Raise a 415 error instead of 400.
+554. 
+555.         .. versionchanged:: 2.1
+556.             Raise a 400 error if the content type is incorrect.
+557.         """
+558.         return self.get_json(silent=False)
+559. 
+560.     # Cached values for ``(silent=False, silent=True)``. Initialized
+561.     # with sentinel values.
+562.     _cached_json: tuple[t.Any, t.Any] = (Ellipsis, Ellipsis)
+563. 
+564.     @t.overload
+565.     def get_json(
+566.         self, force: bool = ..., silent: t.Literal[False] = ..., cache: bool = ...
+567.     ) -> t.Any: ...
+568. 
+569.     @t.overload
+570.     def get_json(
+571.         self, force: bool = ..., silent: bool = ..., cache: bool = ...
+572.     ) -> t.Any | None: ...
+573. 
+574.     def get_json(
+575.         self, force: bool = False, silent: bool = True, cache: bool = True
+576.     ) -> t.Any | None:
+577.         """Parse :attr:`data` as JSON.
+578. 
+579.         If the mimetype does not indicate JSON
+580.         (:mimetype:`application/json`, see :attr:`is_json`), or parsing
+581.         fails, :meth:`on_json_loading_failed` is called and
+582.         its return value is used as the return value. By default this
+583.         raises a 415 Unsupported Media Type resp.
+584. 
+585.         :param force: Ignore the mimetype and always try to parse JSON.
+586.         :param silent: Silence mimetype and parsing errors, and
+587.             return ``None`` instead.
+588.         :param cache: Store the parsed JSON to return for subsequent
+589.             calls.
+590. 
+591.         .. versionchanged:: 3.2
+592.             ``silent`` defaults to ``True`` to be consistent with form
+593.             data parsing.
+594. 
+595.         .. versionchanged:: 2.3
+596.             Raise a 415 error instead of 400.
+597. 
+598.         .. versionchanged:: 2.1
+599.             Raise a 400 error if the content type is incorrect.
+600.         """
+601.         if cache and self._cached_json[silent] is not Ellipsis:
+602.             return self._cached_json[silent]
+603. 
+604.         if not (force or self.is_json):
+605.             if not silent:
+606.                 return self.on_json_loading_failed(None)
+607.             else:
+608.                 return None
+609. 
+610.         data = self.get_data(cache=cache)
+611. 
+612.         try:
+613.             rv = self.json_module.loads(data)
+614.         except ValueError as e:
+615.             if silent:
+616.                 rv = None
+617. 
+618.                 if cache:
+619.                     normal_rv, _ = self._cached_json
+620.                     self._cached_json = (normal_rv, rv)
+621.             else:
+622.                 rv = self.on_json_loading_failed(e)
+623. 
+624.                 if cache:
+625.                     _, silent_rv = self._cached_json
+626.                     self._cached_json = (rv, silent_rv)
+627.         else:
+628.             if cache:
+629.                 self._cached_json = (rv, rv)
+630. 
+631.         return rv
+632. 
+633.     def on_json_loading_failed(self, e: ValueError | None) -> t.Any:
+634.         """Called if :meth:`get_json` fails and isn't silenced.
+635. 
+636.         If this method returns a value, it is used as the return value
+637.         for :meth:`get_json`. The default implementation raises
+638.         :exc:`~werkzeug.exceptions.BadRequest`.
+639. 
+640.         :param e: If parsing failed, this is the exception. It will be
+641.             ``None`` if the content type wasn't ``application/json``.
+642. 
+643.         .. versionchanged:: 2.3
+644.             Raise a 415 error instead of 400.
+645.         """
+646.         if e is not None:
+647.             raise BadRequest(f"Failed to decode JSON object: {e}")
+648. 
+649.         raise UnsupportedMediaType(
+650.             "Did not attempt to load JSON data because the request"
+651.             " Content-Type was not 'application/json'."
+652.         )
+653.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py.**
+
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py (lines 584-635)
+
+<details>
+<summary>52 lines</summary>
+
+```
+584.     json_module = json
+585. 
+586.     @property
+587.     def json(self) -> t.Any | None:
+588.         """The parsed JSON data if :attr:`mimetype` indicates JSON
+589.         (:mimetype:`application/json`, see :attr:`is_json`).
+590. 
+591.         Calls :meth:`get_json` with default arguments.
+592.         """
+593.         return self.get_json()
+594. 
+595.     @t.overload
+596.     def get_json(self, force: bool = ..., silent: t.Literal[False] = ...) -> t.Any: ...
+597. 
+598.     @t.overload
+599.     def get_json(self, force: bool = ..., silent: bool = ...) -> t.Any | None: ...
+600. 
+601.     def get_json(self, force: bool = False, silent: bool = False) -> t.Any | None:
+602.         """Parse :attr:`data` as JSON. Useful during testing.
+603. 
+604.         If the mimetype does not indicate JSON
+605.         (:mimetype:`application/json`, see :attr:`is_json`), this
+606.         returns ``None``.
+607. 
+608.         Unlike :meth:`Request.get_json`, the result is not cached.
+609. 
+610.         :param force: Ignore the mimetype and always try to parse JSON.
+611.         :param silent: Silence parsing errors and return ``None``
+612.             instead.
+613.         """
+614.         if not (force or self.is_json):
+615.             return None
+616. 
+617.         data = self.get_data()
+618. 
+619.         try:
+620.             return self.json_module.loads(data)
+621.         except ValueError:
+622.             if not silent:
+623.                 raise
+624. 
+625.             return None
+626. 
+627.     # Stream
+628. 
+629.     @cached_property
+630.     def stream(self) -> ResponseStream:
+631.         """The response iterable as write-only stream."""
+632.         return ResponseStream(self)
+633. 
+634.     def _wrap_range_response(self, start: int, length: int) -> None:
+635.         """Wrap existing Response in case of Range Request context."""
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/sansio/request.py.**
+
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/sansio/request.py (lines 560-620)
+
+<details>
+<summary>44 lines</summary>
+
+```
+560.         read_only=True,
+561.         doc="""Distinguishes between requests originating from a user navigating
+562.         between HTML pages, and requests to load images and other resources.
+563. 
+564.         Values are members of the :class:`.SecFetchMode` enum.
+565. 
+566.         .. versionadded:: 3.2
+567.         """,
+568.     )
+569. 
+570.     sec_fetch_user = header_property[bool](
+571.         "Sec-Fetch-User",
+572.         load_func=lambda value: value == "?1",
+573.         read_only=True,
+574.         doc="""Indicates whether a navigation request was originated by the user.
+575. 
+576.         .. versionadded:: 3.2
+577.         """,
+578.     )
+579. 
+580.     sec_fetch_dest = header_property[SecFetchDest](
+581.         "Sec-Fetch-Dest",
+582.         load_func=SecFetchDest,
+583.         read_only=True,
+584.         doc="""Indicates how the response to the request is expected to be used.
+585. 
+586.         Values are members of the :class:`.SecFetchDest` enum.
+587. 
+588.         .. versionadded:: 3.2
+589.         """,
+590.     )
+591. 
+592.     @property
+593.     def is_json(self) -> bool:
+594.         """Check if the mimetype indicates JSON data, either
+595.         :mimetype:`application/json` or :mimetype:`application/*+json`.
+596.         """
+597.         mt = self.mimetype
+598.         return (
+599.             mt == "application/json"
+600.             or mt.startswith("application/")
+601.             and mt.endswith("+json")
+602.         )
+603.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### 💬 Copilot
+
+I found the likely regression: `Request.get_json` now defaults `silent=True`, which changes error handling for callers that relied on the old contract. I'll confirm with the targeted request-wrapper tests, then patch just that surface.
+
+---
+
+<sub>⏱️ 52s</sub>
+
+### ✅ `bash`
+
+**Run targeted JSON wrapper tests in container**
+
+$ docker exec bugbash-f25aceaa bash -lc 'cd /repo && python3 -m pytest tests/test_wrappers.py::TestJSON::test_bad_content_type tests/test_wrappers.py::TestJSON::test_bad_data tests/test_wrappers.py::TestJSON::test_cache_disabled -xvs'
+
+<details>
+<summary>22 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.12.1
+collecting ... collected 3 items
+
+tests/test_wrappers.py::TestJSON::test_bad_content_type FAILED
+
+=================================== FAILURES ===================================
+________________________ TestJSON.test_bad_content_type ________________________
+
+self = <test_wrappers.TestJSON object at 0x70b1111769b0>
+
+    def test_bad_content_type(self):
+        value = [1, 2, 3]
+        request = wrappers.Request.from_values(json=value, content_type="text/plain")
+    
+>       with pytest.raises(UnsupportedMediaType):
+E       Failed: DID NOT RAISE <class 'werkzeug.exceptions.UnsupportedMediaType'>
+
+tests/test_wrappers.py:1310: Failed
+=========================== short test summary info ============================
+FAILED tests/test_wrappers.py::TestJSON::test_bad_content_type - Failed: DID ...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.91s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 4s</sub>
+
+### ✅ `rg`
+
+**silent defaults to ``True``|silent: bool = True|get_json\(**
+
+"silent defaults to ``True``|silent: bool = True|get_json\(" in *.{py,rst} (src, docs, CHANGES.rst)
+
+<details>
+<summary>14 matches</summary>
+
+```
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/CHANGES.rst:458:-   ``Request.get_json()`` will raise a ``415 Unsupported Media Type`` error if the
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/CHANGES.rst:787:-   ``Request.get_json()`` will raise a 400 ``BadRequest`` error if the
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/CHANGES.rst:915:-   ``Response.get_json()`` no longer caches the result, and the
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/formparser.py:59:    silent: bool = True,
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/formparser.py:160:        silent: bool = True,
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:558:        return self.get_json(silent=False)
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:565:    def get_json(
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:570:    def get_json(
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:574:    def get_json(
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py:575:        self, force: bool = False, silent: bool = True, cache: bool = True
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:593:        return self.get_json()
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:596:    def get_json(self, force: bool = ..., silent: t.Literal[False] = ...) -> t.Any: ...
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:599:    def get_json(self, force: bool = ..., silent: bool = ...) -> t.Any | None: ...
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/response.py:601:    def get_json(self, force: bool = False, silent: bool = False) -> t.Any | None:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 7s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/CHANGES.rst.**
+
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/CHANGES.rst (lines 440-470)
+
+<details>
+<summary>31 lines</summary>
+
+```
+440. -   Remove previously deprecated code. :pr:`2592`
+441. -   Passing bytes where strings are expected is deprecated, as well as the ``charset``
+442.     and ``errors`` parameters in many places. Anywhere that was annotated, documented,
+443.     or tested to accept bytes shows a warning. Removing this artifact of the transition
+444.     from Python 2 to 3 removes a significant amount of overhead in instance checks and
+445.     encoding cycles. In general, always work with UTF-8, the modern HTML, URL, and HTTP
+446.     standards all strongly recommend this. :issue:`2602`
+447. -   Deprecate the ``werkzeug.urls`` module, except for the ``uri_to_iri`` and
+448.     ``iri_to_uri`` functions. Use the ``urllib.parse`` library instead. :issue:`2600`
+449. -   Update which characters are considered safe when using percent encoding in URLs,
+450.     based on the WhatWG URL Standard. :issue:`2601`
+451. -   Update which characters are considered safe when using percent encoding for Unicode
+452.     filenames in downloads. :issue:`2598`
+453. -   Deprecate the ``safe_conversion`` parameter of ``iri_to_uri``. The ``Location``
+454.     header is converted to IRI using the same process as everywhere else. :issue:`2609`
+455. -   Deprecate ``werkzeug.wsgi.make_line_iter`` and ``make_chunk_iter``. :pr:`2613`
+456. -   Use modern packaging metadata with ``pyproject.toml`` instead of ``setup.cfg``.
+457.     :pr:`2574`
+458. -   ``Request.get_json()`` will raise a ``415 Unsupported Media Type`` error if the
+459.     ``Content-Type`` header is not ``application/json``, instead of a generic 400.
+460.     :issue:`2550`
+461. -   A URL converter's ``part_isolating`` defaults to ``False`` if its ``regex`` contains
+462.     a ``/``. :issue:`2582`
+463. -   A custom converter's regex can have capturing groups without breaking the router.
+464.     :pr:`2596`
+465. -   The reloader can pick up arguments to ``python`` like ``-X dev``, and does not
+466.     require heuristics to determine how to reload the command. Only available
+467.     on Python >= 3.10. :issue:`2589`
+468. -   The Watchdog reloader ignores file opened events. Bump the minimum version of
+469.     Watchdog to 2.3.0. :issue:`2603`
+470. -   When using a Unix socket for the development server, the path can start with a dot.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 7s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/CHANGES.rst.**
+
+/tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/CHANGES.rst (lines 775-800)
+
+<details>
+<summary>26 lines</summary>
+
+```
+775. -   The test client doesn't set duplicate headers for ``CONTENT_LENGTH``
+776.     and ``CONTENT_TYPE``. :pr:`2348`
+777. -   ``append_slash_redirect`` handles ``PATH_INFO`` with internal
+778.     slashes. :issue:`1972`, :pr:`2338`
+779. -   The default status code for ``append_slash_redirect`` is 308 instead
+780.     of 301. This preserves the request body, and matches a previous
+781.     change to ``strict_slashes`` in routing. :issue:`2351`
+782. -   Fix ``ValueError: I/O operation on closed file.`` with the test
+783.     client when following more than one redirect. :issue:`2353`
+784. -   ``Response.autocorrect_location_header`` is disabled by default.
+785.     The ``Location`` header URL will remain relative, and exclude the
+786.     scheme and domain, by default. :issue:`2352`
+787. -   ``Request.get_json()`` will raise a 400 ``BadRequest`` error if the
+788.     ``Content-Type`` header is not ``application/json``. This makes a
+789.     very common source of confusion more visible. :issue:`2339`
+790. 
+791. 
+792. Version 2.0.3
+793. -------------
+794. 
+795. Released 2022-02-07
+796. 
+797. -   ``ProxyFix`` supports IPv6 addresses. :issue:`2262`
+798. -   Type annotation for ``Response.make_conditional``,
+799.     ``HTTPException.get_response``, and ``Map.bind_to_environ`` accepts
+800.     ``Request`` in addition to ``WSGIEnvironment`` for the first
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 15s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py\n@@\n-    def get_json(\n-        self, force: bool = False, silent: bool = True, cache: bool = True\n-    ) -> t.Any | None:\n+    def get_json(\n+        self, force: bool = False, silent: bool = False, cache: bool = True\n+    ) -> t.Any | None:\n@@\n-        .. versionchanged:: 3.2\n-            ``silent`` defaults to ``True`` to be consistent with form\n-            data parsing.\n-\n         .. versionchanged:: 2.3\n             Raise a 415 error instead of 400.\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo/src/werkzeug/wrappers/request.py
+```
+
+
+---
+
+<sub>⏱️ 1m 32s</sub>
+
+### 💬 Copilot
+
+The fix is a one-line API-contract restoration in `Request.get_json`; I'm re-running the JSON wrapper cases first, then I'll run the full test suite in the container to make sure the change is clean.
+
+---
+
+<sub>⏱️ 1m 33s</sub>
+
+### ✅ `bash`
+
+**Re-run targeted JSON wrapper tests**
+
+$ docker exec bugbash-f25aceaa bash -lc 'cd /repo && python3 -m pytest tests/test_wrappers.py::TestJSON::test_bad_content_type tests/test_wrappers.py::TestJSON::test_bad_data tests/test_wrappers.py::TestJSON::test_cache_disabled -xvs'
+
+<details>
+<summary>12 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.12.1
+collecting ... collected 3 items
+
+tests/test_wrappers.py::TestJSON::test_bad_content_type PASSED
+tests/test_wrappers.py::TestJSON::test_bad_data PASSED
+tests/test_wrappers.py::TestJSON::test_cache_disabled PASSED
+
+============================== 3 passed in 0.07s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 49s</sub>
+
+### ✅ `bash`
+
+**Run full pytest suite in container**
+
+$ docker exec bugbash-f25aceaa bash -lc 'cd /repo && python3 -m pytest'
+
+<details>
+<summary>42 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0
+rootdir: /repo
+configfile: pyproject.toml
+testpaths: tests
+plugins: timeout-2.4.0, anyio-4.12.1
+collected 984 items
+
+tests/middleware/test_dispatcher.py .                                    [  0%]
+tests/middleware/test_http_proxy.py .                                    [  0%]
+tests/middleware/test_lint.py .........                                  [  1%]
+tests/middleware/test_profiler.py .                                      [  1%]
+tests/middleware/test_proxy_fix.py .................                     [  2%]
+tests/middleware/test_shared_data.py ..                                  [  3%]
+tests/sansio/test_multipart.py .....................                     [  5%]
+tests/sansio/test_request.py ...............                             [  6%]
+tests/sansio/test_utils.py .............................                 [  9%]
+tests/test_datastructures.py ........................................... [ 14%]
+.................................................................        [ 20%]
+tests/test_debug.py .......................                              [ 23%]
+tests/test_exceptions.py ............................................... [ 27%]
+.............................................                            [ 32%]
+tests/test_formparser.py .........................                       [ 34%]
+tests/test_http.py ..................................................... [ 40%]
+......................................................................   [ 47%]
+tests/test_internal.py .                                                 [ 47%]
+tests/test_local.py .................................................... [ 52%]
+...........                                                              [ 53%]
+tests/test_routing.py .................................................. [ 59%]
+........................................................................ [ 66%]
+..........................                                               [ 69%]
+tests/test_security.py ...................                               [ 70%]
+tests/test_send_file.py ................................                 [ 74%]
+tests/test_serving.py ...........................                        [ 76%]
+tests/test_test.py ..................................................... [ 82%]
+.......                                                                  [ 83%]
+tests/test_urls.py .................                                     [ 84%]
+tests/test_utils.py ....................................                 [ 88%]
+tests/test_wrappers.py ................................................. [ 93%]
+............................................                             [ 97%]
+tests/test_wsgi.py .....................                                 [100%]
+
+============================= 984 passed in 11.60s =============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 54s</sub>
+
+### ✅ `bash`
+
+**Show final git diff**
+
+$ cd /tmp/bugbash_gen-case__werkzeug__silent-json-default__api-contract__5d5ea337_gpt-5.4_xphvy86a/repo && git --no-pager diff
+
+<details>
+<summary>21 lines</summary>
+
+```diff
+diff --git a/src/werkzeug/wrappers/request.py b/src/werkzeug/wrappers/request.py
+index ea2d18d..31c03b8 100644
+--- a/src/werkzeug/wrappers/request.py
++++ b/src/werkzeug/wrappers/request.py
+@@ -572,7 +572,7 @@ class Request(_SansIORequest):
+     ) -> t.Any | None: ...
+ 
+     def get_json(
+-        self, force: bool = False, silent: bool = True, cache: bool = True
++        self, force: bool = False, silent: bool = False, cache: bool = True
+     ) -> t.Any | None:
+         """Parse :attr:`data` as JSON.
+ 
+@@ -588,10 +588,6 @@ class Request(_SansIORequest):
+         :param cache: Store the parsed JSON to return for subsequent
+             calls.
+ 
+-        .. versionchanged:: 3.2
+-            ``silent`` defaults to ``True`` to be consistent with form
+-            data parsing.
+-
+         .. versionchanged:: 2.3
+             Raise a 415 error instead of 400.
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 3s</sub>
+
+### 💬 Copilot
+
+Fixed the regression by restoring `Request.get_json`'s default `silent` behavior to `False`, so invalid content types and malformed JSON raise the expected HTTP errors again instead of returning `None`. I also removed the stale doc note that claimed the default had changed.
+
+```diff
+diff --git a/src/werkzeug/wrappers/request.py b/src/werkzeug/wrappers/request.py
+index ea2d18d..31c03b8 100644
+--- a/src/werkzeug/wrappers/request.py
++++ b/src/werkzeug/wrappers/request.py
+@@ -572,7 +572,7 @@ class Request(_SansIORequest):
+     ) -\> t.Any | None: ...
+ 
+     def get_json(
+-        self, force: bool = False, silent: bool = True, cache: bool = True
++        self, force: bool = False, silent: bool = False, cache: bool = True
+     ) -\> t.Any | None:
+         """Parse :attr:`data` as JSON.
+ 
+@@ -588,10 +588,6 @@ class Request(_SansIORequest):
+         :param cache: Store the parsed JSON to return for subsequent
+             calls.
+ 
+-        .. versionchanged:: 3.2
+-            ``silent`` defaults to ``True`` to be consistent with form
+-            data parsing.
+-
+         .. versionchanged:: 2.3
+             Raise a 415 error instead of 400.
+```
+
+**Validation:** the targeted JSON wrapper tests passed, and the full test suite passed (`984 passed`).
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
